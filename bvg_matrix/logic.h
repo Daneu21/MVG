@@ -204,7 +204,7 @@ inline bool apply_alias(const std::string& raw, JsonObjectConst alias, std::stri
   return false;
 }
 
-// Zusaetze im Zielnamen ausblenden: "(...)" bzw. "[...]" und/oder das Wort "Berlin"
+// Zusaetze im Zielnamen ausblenden: "(...)" bzw. "[...]" und/oder das Wort "Berlin" bzw. "München"
 // ("Rathaus Spandau (Berlin)" -> "Rathaus Spandau", "S+U Berlin Hbf" -> "S+U Hbf", "Berlin-Spandau" -> "Spandau")
 inline std::string strip_extras(std::string s, bool brackets, bool berlin) {
   if (brackets) {
@@ -218,8 +218,8 @@ inline std::string strip_extras(std::string s, bool brackets, bool berlin) {
       s.erase(a, end - a);
     }
   }
-  if (berlin) {
-    const std::string w = "Berlin";
+  if (berlin) for (const char* wc : {"Berlin", "M\xC3\xBCnchen"}) {
+    const std::string w = wc;
     size_t pos = 0;
     while ((pos = s.find(w, pos)) != std::string::npos) {
       size_t e = pos + w.size();
@@ -280,10 +280,29 @@ inline void color_rgb(const std::string& name, uint8_t& r, uint8_t& g, uint8_t& 
   struct C { const char* n; uint8_t r, g, b; };
   static const C map[] = {{"blue", 0, 100, 255},   {"green", 0, 200, 80},  {"orange", 255, 80, 0},
                           {"purple", 200, 0, 200}, {"yellow", 255, 200, 0}, {"red", 220, 30, 30},
-                          {"white", 200, 200, 200}, {"cyan", 0, 200, 200},  {"pink", 255, 80, 180}};
+                          {"white", 200, 200, 200}, {"cyan", 0, 200, 200},  {"pink", 255, 80, 180},
+                          {"teal", 0, 170, 130},    {"brown", 190, 120, 0},  {"navy", 0, 90, 140}};
   for (const C& c : map)
     if (name == c.n) { r = c.r; g = c.g; b = c.b; return; }
   r = g = b = 200;
+}
+
+// Muenchner Linienfarben (MVG/MVV), fuer Farbe "auto": U-Bahn je Linie, S-Bahn je Linie, Tram, Bus
+inline std::string mvg_line_color(const std::string& line) {
+  struct L { const char* n; const char* c; };
+  static const L map[] = {{"U1", "green"}, {"U2", "red"},    {"U3", "orange"}, {"U4", "teal"},
+                          {"U5", "brown"}, {"U6", "blue"},   {"U7", "green"},  {"U8", "red"},
+                          {"S1", "cyan"},  {"S2", "green"},  {"S3", "purple"}, {"S4", "red"},
+                          {"S5", "blue"},  {"S6", "green"}, {"S7", "red"},    {"S8", "white"},  {"S20", "pink"}};
+  for (const L& l : map)
+    if (line == l.n) return l.c;
+  if (line.empty()) return "white";
+  if (line[0] == 'X' || line[0] == 'N') return "navy";                 // Express- und Nachtbus
+  bool digits = true;
+  for (char c : line)
+    if (c < '0' || c > '9') digits = false;
+  if (digits) return line.size() <= 2 ? "red" : "navy";                // Tram (1-2-stellig) bzw. Bus
+  return "white";
 }
 
 // ---------------------------------------------------------------- Schrift
@@ -303,6 +322,16 @@ inline int effective_font(const std::string& want_key, bool bold = false) {
 
 // ---------------------------------------------------------------- BVG-Antwort
 // Filter, damit nur die benoetigten Felder im RAM landen
+// MVG-API (www.mvg.de/api/bgw-pt/v3/departures): Antwort ist direkt ein Array
+inline void mvg_departures_filter(JsonDocument& f) {
+  JsonObject d = f[0].to<JsonObject>();
+  d["realtimeDepartureTime"] = true;
+  d["plannedDepartureTime"] = true;
+  d["cancelled"] = true;
+  d["label"] = true;
+  d["destination"] = true;
+}
+
 inline void departures_filter(JsonDocument& f) {
   JsonObject d = f["departures"][0].to<JsonObject>();
   d["when"] = true;
@@ -313,12 +342,26 @@ inline void departures_filter(JsonDocument& f) {
 }
 
 // Antwort ({"departures":[...]} oder direkt [...]) -> Rohliste (nur Eintraege mit gueltiger Zeit)
+// Versteht beide Formate: transport.rest (BVG/VBB, ISO-Zeiten) und MVG (Millisekunden-Zeitstempel)
 inline void parse_raw(JsonVariantConst root, std::vector<Dep>& out) {
   JsonArrayConst arr = root.is<JsonArrayConst>() ? root.as<JsonArrayConst>()
                                                   : root["departures"].as<JsonArrayConst>();
   for (JsonVariantConst v : arr) {
     if (!v.is<JsonObjectConst>()) continue;
     if (v["cancelled"] | false) continue;   // ausgefallene Fahrten nicht anzeigen
+    // MVG: {"realtimeDepartureTime":1796414940000,"plannedDepartureTime":...,"label":"U6","destination":"..."}
+    if (v["realtimeDepartureTime"].is<double>() || v["plannedDepartureTime"].is<double>()) {
+      JsonVariantConst rt = v["realtimeDepartureTime"], pl = v["plannedDepartureTime"];
+      double tms = rt.is<double>() ? rt.as<double>() : pl.as<double>();
+      if (tms <= 0) continue;
+      Dep d;
+      d.when = (int64_t)(tms / 1000.0);
+      if (pl.is<double>()) d.delay = (int)(d.when - (int64_t)(pl.as<double>() / 1000.0));
+      d.line = v["label"] | "";
+      d.direction = v["destination"] | "";
+      out.push_back(d);
+      continue;
+    }
     const char* when = v["when"].is<const char*>() ? v["when"].as<const char*>() : nullptr;
     const char* planned = v["plannedWhen"].is<const char*>() ? v["plannedWhen"].as<const char*>() : nullptr;
     if (!when) when = planned;
@@ -478,6 +521,7 @@ inline std::vector<Row> build_rows(const Cache& cache, int tick, JsonArrayConst 
     std::string col = "white";
     if (zeige_alt && !alt["color"].isNull()) col = alt["color"] | "white";
     else col = s["color"] | "white";
+    if (col == "auto") col = mvg_line_color(deps.empty() ? std::string(s["line"] | "") : deps[0].line);
     color_rgb(col, r.r, r.g, r.b);
     result.push_back(r);
   }
@@ -491,15 +535,14 @@ static const char* DEFAULT_CONFIG_JSON =
     "\"ziel_alias\":{},\"show_second_time\":true,\"auto_brightness\":false,"
     "\"auto_brightness_day\":80,\"auto_brightness_night\":30,\"auto_brightness_day_start\":7,"
     "\"auto_brightness_night_start\":22,\"stops\":["
-    "{\"stop_id\":null,\"stop_name\":\"U Yorckstraße\",\"line\":\"U7\",\"direction\":\"Spandau\","
-    "\"label\":\"U7\",\"color\":\"blue\",\"ziel_alias\":{\"Rathaus Spandau\":\"Spandau\"}},"
-    "{\"stop_id\":\"900057102\",\"stop_name\":\"S Yorckstr. (Großgörschenstr.)\",\"line\":\"S1\","
-    "\"direction\":\"\",\"label\":\"S1\",\"color\":\"green\","
-    "\"alternativ\":{\"stop_id\":\"900058103\",\"line\":\"S2,S25\",\"direction\":\"\",\"color\":\"blue\"}},"
-    "{\"stop_id\":null,\"stop_name\":\"Monumentenstraße\",\"line\":\"140\",\"direction\":\"\","
-    "\"label\":\"140\",\"color\":\"orange\"},"
-    "{\"stop_id\":null,\"stop_name\":\"Katzbachstraße\",\"line\":\"M19\",\"direction\":\"Grunewald\","
-    "\"label\":\"M19\",\"color\":\"purple\"}]}";
+    "{\"stop_id\":\"de:09162:2\",\"stop_name\":\"Marienplatz\",\"line\":\"U3\",\"direction\":\"\","
+    "\"label\":\"U3\",\"color\":\"auto\"},"
+    "{\"stop_id\":\"de:09162:2\",\"stop_name\":\"Marienplatz\",\"line\":\"U6\",\"direction\":\"\","
+    "\"label\":\"U6\",\"color\":\"auto\"},"
+    "{\"stop_id\":\"de:09162:50\",\"stop_name\":\"Sendlinger Tor\",\"line\":\"16,17,18,27,28\","
+    "\"direction\":\"\",\"label\":\"\",\"color\":\"auto\"},"
+    "{\"stop_id\":\"de:09162:100\",\"stop_name\":\"München Hbf\",\"line\":\"S1,S2,S3,S4,S5,S6,S7,S8\","
+    "\"direction\":\"\",\"label\":\"\",\"color\":\"auto\"}]}";
 
 // fehlende Schluessel mit Standardwerten auffuellen
 inline void merge_defaults(JsonDocument& cfg) {

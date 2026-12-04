@@ -7,7 +7,7 @@ R"BVGHTML(<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>BVG Matrix</title>
+<title>MVG Matrix</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 :root{
@@ -105,15 +105,13 @@ textarea#editor{width:100%;height:52vh;background:#000;color:#b0ffb0;font-family
 .line-chip.sel{border-color:var(--accent);color:var(--accent);background:rgba(240,192,0,.08)}
 .lines-loading{font-size:11px;color:var(--muted);font-family:var(--mono)}
 .dir-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px;min-height:28px}
-.dir-chip{font-family:var(--mono);font-size:10)BVGHTML"
-R"BVGHTML(px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:var(--surface)}
+.dir-chip{font-family:var(--mono);font-size:10px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);cursor:pointer;color:var(--muted);background:var(--surface)}
 .dir-chip.sel{border-color:var(--green);color:var(--green);background:rgba(0,200,100,.08)}
 .color-row{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}
 .color-dot{width:26px;height:26px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color .15s}
 .color-dot.sel{border-color:#fff}
 .add-stop-btn{width:100%;padding:13px;border:1px dashed var(--border);border-radius:8px;background:none;color:var(--muted);font-family:var(--mono);font-size:13px;cursor:pointer;transition:border-color .15s,color .15s}
 .add-stop-btn:hover{border-color:var(--accent);color:var(--accent)}
-.hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
 /* Alternativ Section */
 .alt-section{margin-top:14px;border:1px solid var(--border);border-radius:8px;overflow:hidden}
 .alt-header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;background:#0d0d18;cursor:pointer}
@@ -131,7 +129,7 @@ R"BVGHTML(px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);cu
 <header>
   <div class="logo">
     <div class="logo-grid"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <h1>BVG <em>Matrix</em></h1>
+    <h1>MVG <em>Matrix</em></h1>
   </div>
   <div class="badge" id="badge"><div class="dot"></div><span id="badge-txt">…</span></div>
 </header>
@@ -161,7 +159,8 @@ R"BVGHTML(px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);cu
       <div class="tog-info"><span class="tog-desc">Automatisch Tag/Nacht</span></div>
       <label class="tog"><input type="checkbox" id="auto-bri" onchange="toggleAutoBri(this.checked)"><span class="tog-sl"></span></label>
     </div>
-    <div id="auto-bri-box" style="display:none;margin-top:10px">
+    <div id="auto-bri-box" st)BVGHTML"
+R"BVGHTML(yle="display:none;margin-top:10px">
       <div class="sl-row"><span class="sl-label">Tag</span><input type="range" min="10" max="100" id="bri-day" oninput="sv('bri-day-v',this.value+'%')"><span class="sl-val" id="bri-day-v">80%</span></div>
       <div class="sl-row"><span class="sl-label">Nacht</span><input type="range" min="5" max="60" id="bri-night" oninput="sv('bri-night-v',this.value+'%')"><span class="sl-val" id="bri-night-v">30%</span></div>
       <div class="sl-row"><span class="sl-label">Tag ab</span><input type="range" min="4" max="12" id="bri-day-start" oninput="sv('bri-day-start-v',this.value+':00')"><span class="sl-val" id="bri-day-start-v">7:00</span></div>
@@ -185,33 +184,20 @@ R"BVGHTML(px;padding:3px 8px;border-radius:4px;border:1px solid var(--border);cu
       <button class="btn b" id="font-5x7" onclick="setFont('5x7')">5×7 Normal</button>
       <button class="btn" id="font-6x10" onclick="setFont('6x10')">6×10 Groß</button>
     </div>
-    <div class="tog-row" style="margin-top:10px">
-      <div class="tog-info"><span class="tog-desc">Fette Schrift (Striche 2 Pixel dick, wie auf dem U-Bahnhof)</span></div>
-      <label class="tog"><input type="checkbox" id="font-bold"><span class="tog-sl"></span></label>
-    </div>
-    <p class="hint">Das Design „BVG Classic“ nutzt die fette Schrift immer. Fett gibt es in Normal und Groß (Klein wird zu Normal); Groß-Fett ist eine echte Helvetica Bold.</p>
-    <p class="hint">Zeilen pro Seite: Klein 5, Normal 4, Groß 3. Hast du mehr Haltestellen, bleibt die gewählte Schrift und die Anzeige blättert im eingestellten Anzeige-Intervall automatisch zur nächsten Seite.</p>
-  </div>
-  <div class="card">
-    <div class="card-title">Zieltext kürzen</div>
-    <div class="tog-row">
-      <div class="tog-info"><span class="tog-desc">Zusätze in Klammern ausblenden, z. B. „Rathaus Spandau (Berlin)“</span></div>
-      <label class="tog"><input type="checkbox" id="hide-brackets"><span class="tog-sl"></span></label>
-    </div>
-    <div class="tog-row">
-      <div class="tog-info"><span class="tog-desc">„Berlin“ ausblenden, z. B. „S+U Berlin Hbf“ → „S+U Hbf“</span></div>
-      <label class="tog"><input type="checkbox" id="hide-berlin"><span class="tog-sl"></span></label>
-    </div>
-    <p class="hint">Gilt für alle Ziele, auch wenn du sie unten in der Haltestelle umbenennst (eine Umbenennung hat Vorrang).</p>
   </div>
   <div class="card">
     <div class="card-title">Feinjustierung (Pixel)</div>
-    <div class="sl-row"><span class="sl-label">Label ←→</span><input type="range" min="0" max="6" id="off-label" oninput="sv)BVGHTML"
-R"BVGHTML(('off-label-v',this.value)"><span class="sl-val" id="off-label-v">0</span></div>
+    <div class="sl-row"><span class="sl-label">Label ←→</span><input type="range" min="0" max="6" id="off-label" oninput="sv('off-label-v',this.value)"><span class="sl-val" id="off-label-v">0</span></div>
     <div class="sl-row"><span class="sl-label">Ziel ←→</span><input type="range" min="-6" max="6" id="off-x" oninput="sv('off-x-v',this.value)"><span class="sl-val" id="off-x-v">-2</span></div>
     <div class="sl-row"><span class="sl-label">Zeiten ←→</span><input type="range" min="-6" max="6" id="off-time" oninput="sv('off-time-v',this.value)"><span class="sl-val" id="off-time-v">-1</span></div>
     <div class="sl-row"><span class="sl-label">Alles ↑↓</span><input type="range" min="-3" max="3" id="off-y" oninput="sv('off-y-v',this.value)"><span class="sl-val" id="off-y-v">1</span></div>
     <p style="font-size:11px;color:var(--muted);margin-top:6px">Minus = nach links bzw. oben. Mit „Speichern“ übernehmen; das Display aktualisiert sich sofort.</p>
+  </div>
+  <div class="card">
+    <div class="card-title">Ziele umbenennen</div>
+    <p style="font-size:11px;color:var(--muted);margin-bottom:10px">Enthält der Zielname den linken Text (Groß/Klein egal), erscheint rechts der Ersatz, z. B. „Rathaus Spandau“ → „Spandau“.</p>
+    <div id="alias-list"></div>
+    <button class="btn b" style="margin-top:8px" onclick="addAlias()">+ Umbenennung</button>
   </div>
   <div class="btn-row">
     <button class="btn y" onclick="saveConfig()">Speichern</button>
@@ -252,9 +238,9 @@ R"BVGHTML(('off-label-v',this.value)"><span class="sl-val" id="off-label-v">0</s
     <div class="card-title">WLAN</div>
     <p id="wifi-info" style="font-size:13px;margin-bottom:12px;color:var(--muted)">–</p>
     <div class="btn-row">
-      <button class="btn b" onclick="confirm('Das Board öffnet das WLAN BVG-Matrix-Setup. Weiter?')&&apiPost('/api/wifi-setup','WLAN-Setup startet…')">WLAN neu einrichten</button>
+      <button class="btn b" onclick="confirm('Das Board öffnet das WLAN MVG-Matrix-Setup. Weiter?')&&apiPost('/api/wifi-setup','WLAN-Setup startet…')">WLAN neu einrichten</button>
     </div>
-    <p style="font-size:11px;color:var(--muted);margin-top:8px">Danach am Handy mit „BVG-Matrix-Setup“ verbinden. Alternativ beim Reset die Taste DOWN gedrückt halten.</p>
+    <p style="font-size:11px;color:var(--muted);margin-top:8px">Danach am Handy mit „MVG-Matrix-Setup“ verbinden. Alternativ beim Reset die Taste DOWN gedrückt halten.</p>
   </div>
   <div class="card">
     <div class="card-title">Matrix Portal S3</div>
@@ -283,9 +269,11 @@ R"BVGHTML(('off-label-v',this.value)"><span class="sl-val" id="off-label-v">0</s
 
 <script>
 const COLORS = {
+  auto:'conic-gradient(#3c7233 0 25%,#c4022e 0 50%,#ed6720 0 75%,#0065ae 0)',
   blue:'#0a64ff',green:'#00c864',orange:'#ff5000',
   purple:'#c800c8',yellow:'#f0c000',red:'#e03c3c',
-  white:'#c8c8c8',cyan:'#00c8c8',pink:'#ff50b4'
+  white:'#c8c8c8',cyan:'#00c8c8',pink:'#ff50b4',
+  teal:'#00aa82',brown:'#be7800',navy:'#005a8c'
 };
 
 const DESIGNS = {
@@ -295,7 +283,7 @@ const DESIGNS = {
     {l:'140',lc:'#ff5000',z:'Tempelhof',t1:"3'",t2:"11'",tc:'#f0c000'},
     {l:'M19',lc:'#c800c8',z:'Grunewald',t1:"6'",t2:"14'",tc:'#f0c000'},
   ]},
-  bvg:{name:'BVG Classic (fett)',zc:'#ff8200',bold:true,rows:[
+  bvg:{name:'BVG Classic',zc:'#ff8200',rows:[
     {l:'U7',lc:'#ff8200',z:'Spandau',t1:"2'",t2:"8'",tc:'#ff8200'},
     {l:'S1',lc:'#ff8200',z:'Oranienbur.',t1:'now',t2:"5'",tc:'#ff8200'},
     {l:'140',lc:'#ff8200',z:'Tempelhof',t1:"3'",t2:"11'",tc:'#ff8200'},
@@ -366,8 +354,11 @@ function buildStopCard(s, idx) {
         <input type="text" id="dir-${idx}" placeholder="leer = alle · mehrere mit | trennen"
                value="${s.direction||''}" oninput="stops[${idx}].direction=this.value">
       </div>
-      <p class="hint">✎ an einer Richtung ändert den Namen, der auf dem Display steht (z. B. „Rathaus Spa)BVGHTML"
-R"BVGHTML(ndau“ → „Spandau“).</p>
+      <div class="field">
+        <label>Anzeige-Name <span style="color:var(--muted)">(eigener Text; sonst steht der Linienname)</span></label>
+        <input type="text" id="lbl-${idx}" maxlength="4" value="${s.label||''}"
+               oninput="stops[${idx}].label=this.value;refreshCard(${idx})">
+      </div>
       <div class="field">
         <label>Farbe</label>
         <div class="color-row" id="color-row-${idx}"></div>
@@ -385,7 +376,8 @@ R"BVGHTML(ndau“ → „Spandau“).</p>
               <span class="tog-sl"></span>
             </label>
           </div>
-        </div>
+  )BVGHTML"
+R"BVGHTML(      </div>
         <div class="alt-body" id="alt-body-${idx}">
           <div class="field">
             <label>Haltestelle (leer = gleiche)</label>
@@ -443,26 +435,6 @@ R"BVGHTML(ndau“ → „Spandau“).</p>
   return card;
 }
 
-// ── Ziele umbenennen (je Haltestelle) ─────────
-// stops[idx]._al = [[teilstring, anzeige], ...]; beim Speichern wird daraus ziel_alias {teilstring: anzeige}.
-// Bearbeitet wird direkt an der Richtung (✎ am Chip). Die Firmware vergleicht ohne Gross/Klein als Teilstring.
-function findAlias(idx, dir) {
-  const d = dir.toLowerCase();
-  return (stops[idx]._al || []).find(a => a[0].trim() && d.includes(a[0].trim().toLowerCase()));
-}
-function renameDir(idx, dir) {
-  const list = stops[idx]._al || (stops[idx]._al = []);
-  const cur = findAlias(idx, dir);
-  const v = prompt('Anzeigename für „' + dir + '“\n(leer lassen = Originalname)', cur ? cur[1] : '');
-  if (v === null) return;
-  const name = v.trim();
-  if (cur) {
-    if (name) cur[1] = name; else list.splice(list.indexOf(cur), 1);
-  } else if (name) {
-    list.push([dir, name]);
-  }
-}
-
 function buildColorDots(containerId, selected, onChange) {
   const cr = document.getElementById(containerId);
   if (!cr) return;
@@ -489,7 +461,7 @@ function toggleAltEnabled(idx, enabled) {
   const badge = document.getElementById(`alt-badge-${idx}`);
   if (enabled) {
     if (!stops[idx].alternativ) {
-      stops[idx].alternativ = {stop_id: stops[idx].stop_id, stop_name: '', line:'', direction:'', color:'blue'};
+      stops[idx].alternativ = {stop_id: stops[idx].stop_id, stop_name: '', line:'', direction:'', color:'auto'};
     }
     badge.style.display = 'inline';
     document.getElementById(`alt-body-${idx}`).classList.add('open');
@@ -519,7 +491,7 @@ function refreshCard(idx) {
 function deleteStop(idx) { stops.splice(idx,1); buildStopList(); }
 
 function addStop() {
-  stops.push({stop_id:null,stop_name:'',line:'',direction:'',label:'',color:'blue',alternativ:null,_al:[]});
+  stops.push({stop_id:null,stop_name:'',line:'',direction:'',label:'',color:'auto',alternativ:null});
   buildStopList();
   setTimeout(()=>toggleStop(stops.length-1),50);
 }
@@ -574,9 +546,8 @@ function selectStop(idx, s) {
   document.getElementById(`search-${idx}`).value = s.name;
   document.getElementById(`sr-${idx}`).style.display = 'none';
   document.getElementById(`dir-${idx}`).value = '';
-  stops[idx].label = '';
-  refreshCar)BVGHTML"
-R"BVGHTML(d(idx);
+  document.getElementById(`lbl-${idx}`).value = '';
+  refreshCard(idx);
   loadLines(idx, s.id, '', '');
   // Update alt stop if using same stop
   if (stops[idx].alternativ && !stops[idx].alternativ.stop_id) {
@@ -634,6 +605,7 @@ async function loadLinesGeneric(idx, stop_id, which) {
         obj().line = lines.join(',');
         if (which==='main') {
           stops[idx].label = (lines[0] || '').slice(0,4);
+          const li = document.getElementById(`lbl-${idx}`); if (li) li.value = stops[idx].label;
           refreshCard(idx);
         }
         render();
@@ -648,9 +620,7 @@ async function loadLinesGeneric(idx, stop_id, which) {
     dirs.forEach(dir => {
       const chip = document.createElement('div');
       chip.className = 'dir-chip' + (selD.has(dir) ? ' sel' : '');
-      const al = findAlias(idx, dir);
-      const shown = al ? al[1] : (dir.length>18 ? dir.slice(0,17)+'.' : dir);
-      chip.textContent = shown;
+      chip.textContent = dir.length>18 ? dir.slice(0,17)+'.' : dir;
       chip.title = dir;
       chip.onclick = () => {
         selD.has(dir) ? selD.delete(dir) : selD.add(dir);
@@ -658,12 +628,6 @@ async function loadLinesGeneric(idx, stop_id, which) {
         setDirInput();
         render();
       };
-      const pen = document.createElement('span');   // ✎ = Anzeigename für diese Richtung ändern
-      pen.textContent = ' ✎';
-      pen.style.opacity = al ? '1' : '.5';
-      pen.title = 'Anzeigename ändern';
-      pen.onclick = (e) => { e.stopPropagation(); renameDir(idx, dir); render(); };
-      chip.appendChild(pen);
       dc.appendChild(chip);
     });
     if (dirs.length) {   // Auswahl zuruecksetzen = alle Richtungen
@@ -687,8 +651,7 @@ function buildDesignGrid() {
     const card = document.createElement('div');
     card.className = 'design-card'+(key===selectedDesign?' sel':'');
     card.onclick = () => { selectedDesign=key; buildDesignGrid(); };
-    const fw = d.bold ? 800 : 400;
-    let rows = d.rows.map(r=>`<div class="dr" style="font-weight:${fw}"><span style="color:${r.lc};font-weight:${d.bold?800:700};min-width:22px;font-size:8px">${r.l}</span><span style="flex:1;color:${d.zc||'#909090'};font-size:8px">${r.z}</span><span style="color:${r.tc};font-size:8px">${r.t1}</span></div>`).join('');
+    let rows = d.rows.map(r=>`<div class="dr"><span style="color:${r.lc};font-weight:700;min-width:22px;font-size:8px">${r.l}</span><span style="flex:1;color:${d.zc||'#909090'};font-size:8px">${r.z}</span><span style="color:${r.tc};font-size:8px">${r.t1}</span></div>`).join('');
     card.innerHTML = `<div class="prev" style="background:#000">${rows}</div><div class="dname">${d.name}</div>`;
     g.appendChild(card);
   });
@@ -706,9 +669,33 @@ function setFont(f){
   });
 }
 
+let aliases = [];
+function buildAliasList() {
+  const box = document.getElementById('alias-list');
+  box.innerHTML = '';
+  aliases.forEach((a, i) => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:6px;align-items:center;margin-bottom:6px';
+    row.innerHTML = `<input type="text" placeholder="Zielname enthält…" style="flex:1;min-w)BVGHTML"
+R"BVGHTML(idth:0">
+      <span style="color:var(--muted)">→</span>
+      <input type="text" placeholder="Anzeige" style="flex:1;min-width:0">
+      <button class="stop-del" title="Löschen">✕</button>`;
+    const [f, t] = row.querySelectorAll('input');
+    f.value = a[0]; t.value = a[1];
+    f.oninput = () => a[0] = f.value;
+    t.oninput = () => a[1] = t.value;
+    row.querySelector('button').onclick = () => { aliases.splice(i, 1); buildAliasList(); };
+    box.appendChild(row);
+  });
+}
+function addAlias() { aliases.push(['', '']); buildAliasList(); }
+
 function getConfig() {
+  const zielAlias = {};
+  aliases.forEach(([f, t]) => { if (f.trim() && t.trim()) zielAlias[f.trim()] = t.trim(); });
   return {
-    ziel_alias:                  {},   // global nicht mehr genutzt - Umbenennungen liegen je Haltestelle
+    ziel_alias:                  zielAlias,
     offset_label_x:              parseInt(document.getElementById('off-label').value),
     offset_x:                    parseInt(document.getElementById('off-x').value),
     offset_time_x:               parseInt(document.getElementById('off-time').value),
@@ -718,23 +705,16 @@ function getConfig() {
     fetch_interval:              parseInt(document.getElementById('fetch-interval').value),
     design:                      selectedDesign,
     font_size:                   selectedFont,
-    font_bold:                   document.getElementById('font-bold').checked,
-    hide_brackets:               document.getElementById('hide-brackets').checked,
-    hide_berlin:                 document.getElementById('hide-berlin').checked,
     show_second_time:            document.getElementById('show-zeit2').checked,
     auto_brightness:             document.getElementById('auto-bri').checked,
     auto_brightness_day:         parseInt(document.getElementById('bri-day').value),
     auto_brightness_night:       parseInt(document.getElementById('bri-night').value),
     auto_brightness_day_start:   parseInt(document.getElementById('bri-day-start').value),
     auto_brightness_night_start: parseInt(document.getElementById('bri-night-start').value),
-    stops: stops.map(s => {
-      const o = {...s, alternativ: s.alternativ || null};
-      const za = {};
-      (s._al || []).forEach(([f, t]) => { if (f.trim() && t.trim()) za[f.trim()] = t.trim(); });
-      o.ziel_alias = za;
-      delete o._al;
-      return o;
-    })
+    stops: stops.map(s => ({
+      ...s,
+      alternativ: s.alternativ || null
+    }))
   };
 }
 
@@ -744,11 +724,7 @@ async function loadConfig() {
   document.getElementById('brightness').value=cfg.brightness||80; sv('bri-v',(cfg.brightness||80)+'%');
   document.getElementById('interval').value=cfg.update_interval||20; sv('interval-v',(cfg.update_interval||20)+'s');
   document.getElementById('fetch-interval').value=cfg.fetch_interval||60; sv('fetch-interval-v',(cfg.fetch_interval||60)+'s');
-  document.getElementById('show-zeit2').checked=cfg.s)BVGHTML"
-R"BVGHTML(how_second_time!==false;
-  document.getElementById('font-bold').checked=!!cfg.font_bold;
-  document.getElementById('hide-brackets').checked=!!cfg.hide_brackets;
-  document.getElementById('hide-berlin').checked=!!cfg.hide_berlin;
+  document.getElementById('show-zeit2').checked=cfg.show_second_time!==false;
   document.getElementById('auto-bri').checked=!!cfg.auto_brightness;
   toggleAutoBri(!!cfg.auto_brightness);
   document.getElementById('bri-day').value=cfg.auto_brightness_day||80; sv('bri-day-v',(cfg.auto_brightness_day||80)+'%');
@@ -759,13 +735,9 @@ R"BVGHTML(how_second_time!==false;
   if(cfg.font_size) setFont(cfg.font_size);
   const setOff=(id,v,d)=>{v=(v===undefined||v===null)?d:v; document.getElementById(id).value=v; sv(id+'-v',v);};
   setOff('off-label',cfg.offset_label_x,0); setOff('off-x',cfg.offset_x,-2); setOff('off-time',cfg.offset_time_x,-1); setOff('off-y',cfg.offset_y,1);
-  // Migration: fruehere globale Umbenennungen in jede Haltestelle uebernehmen (eigene Eintraege haben Vorrang)
-  const globalAl = Object.entries(cfg.ziel_alias||{});
-  stops = (cfg.stops||[]).map(s => {
-    const al = Object.entries(s.ziel_alias||{});
-    globalAl.forEach(([f,t]) => { if (!al.some(a => a[0].toLowerCase()===f.toLowerCase())) al.push([f,t]); });
-    return {...s, alternativ: s.alternativ||null, _al: al};
-  });
+  aliases = Object.entries(cfg.ziel_alias||{});
+  buildAliasList();
+  stops = (cfg.stops||[]).map(s => ({...s, alternativ: s.alternativ||null}));
   buildStopList();
 }
 
@@ -841,7 +813,7 @@ R"BVGHTML(<!DOCTYPE html>
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>BVG Matrix – WLAN einrichten</title>
+<title>MVG Matrix – WLAN einrichten</title>
 <style>
 :root{--bg:#0a0a0f;--surface:#12121a;--border:#1e1e2e;--accent:#f0c000;--green:#00c864;--red:#e03c3c;--text:#e0e0e0;--muted:#707080;--mono:ui-monospace,Menlo,Consolas,monospace}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -876,7 +848,7 @@ input:focus{border-color:var(--accent)}
 </head>
 <body>
 <div class="wrap">
-  <h1>BVG <em>Matrix</em> · WLAN</h1>
+  <h1>MVG <em>Matrix</em> · WLAN</h1>
   <p class="sub">Wähle dein WLAN und gib das Passwort ein. Danach startet die Anzeige neu und verbindet sich.</p>
 
   <div id="form">
@@ -907,7 +879,7 @@ input:focus{border-color:var(--accent)}
     <p style="font-size:14px;line-height:1.6">Die Anzeige startet neu und verbindet sich mit <b id="done-ssid"></b>.<br><br>
     1. Verbinde dein Handy wieder mit deinem normalen WLAN.<br>
     2. Die IP-Adresse erscheint kurz auf der Matrix.<br>
-    3. Öffne dann <b>http://bvg-matrix.local/</b> oder die angezeigte IP, um Haltestellen einzustellen.<br><br>
+    3. Öffne dann <b>http://mvg-matrix.local/</b> oder die angezeigte IP, um Haltestellen einzustellen.<br><br>
     Klappt die Verbindung nicht (falsches Passwort), öffnet sich dieses Setup-WLAN nach etwa einer Minute erneut.</p>
   </div>
 </div>
