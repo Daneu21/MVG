@@ -1,5 +1,8 @@
 # BVG-Abfahrtsanzeige – LED-Matrix mit Matrix Portal S3
 
+> **München-Version (MVG):** Dieser Fork holt die Abfahrten von der MVG-API (`https://www.mvg.de/api/bgw-pt/v3`, dieselbe Schnittstelle wie mvg.de; laut MVG für private, moderate Nutzung geduldet) statt von transport.rest. Haltestellen-IDs sind MVG-`globalId`s wie `de:09162:2` (Marienplatz). Neue Farbe **„auto“** färbt Linien automatisch in MVG-Farben (U1–U6, S-Bahn, Tram rot, Bus blau). WLAN-Setup heißt hier **`MVG-Matrix-Setup`**, die Weboberfläche **`http://mvg-matrix.local/`**. Die fertige `.bin`-Datei des Originals ist noch die Berliner Version: diese Version selbst kompilieren (siehe unten). Sonst gilt die Anleitung unten unverändert.
+
+
 Eine Abfahrtsanzeige für Berliner Bus, U-Bahn, S-Bahn und Tram auf einer **128×32 LED-Matrix** (2× P4-Panel).
 Sie läuft auf dem **Adafruit Matrix Portal S3** (ESP32-S3), holt die Echtzeit-Abfahrten per WLAN und wird bequem
 über eine Weboberfläche im Handy-Browser eingestellt – ganz ohne Code anzufassen.

@@ -36,10 +36,10 @@ SET_LOOP_TASK_STACK_SIZE(16 * 1024);
 
 // ------------------------------------------------------------------ Konfiguration
 static const char* FW_VERSION = "arduino-1.0";
-static const char* HOSTNAME = "bvg-matrix";
-static const char* AP_SSID = "BVG-Matrix-Setup";
-// Die oeffentlichen transport.rest-Server liefern zeitweise 503 -> zweiter Server als Ausweichziel
-static const char* BVG_HOSTS[] = {"https://v6.bvg.transport.rest", "https://v6.vbb.transport.rest"};
+static const char* HOSTNAME = "mvg-matrix";
+static const char* AP_SSID = "MVG-Matrix-Setup";
+// Muenchen: MVG-API (dieselbe Schnittstelle, die www.mvg.de nutzt; private, moderate Nutzung geduldet)
+static const char* BVG_HOSTS[] = {"https://www.mvg.de/api/bgw-pt/v3"};
 static int hostIdx = 0;
 // Einstellungen liegen im NVS-Flash (Preferences) - funktioniert mit jedem Partitionsschema
 static const char* NVS_NS = "bvg";
@@ -328,7 +328,7 @@ void redraw(bool advanceTick) {
   if (advanceTick) tick++;
 }
 
-// ------------------------------------------------------------------ BVG-API
+// ------------------------------------------------------------------ MVG-API
 // GET -> JSON (gefiltert). Liefert true bei HTTP 200 + gueltigem JSON.
 
 bool apiGetOnce(const String& url, bool http10, JsonDocument& doc, JsonDocument& filter) {
@@ -338,7 +338,7 @@ bool apiGetOnce(const String& url, bool http10, JsonDocument& doc, JsonDocument&
   http.setConnectTimeout(8000);
   http.setTimeout(12000);
   http.setReuse(false);
-  http.setUserAgent("bvg-matrix/1.0");
+  http.setUserAgent("mvg-matrix/1.0");
   if (http10) http.useHTTP10(true);   // keine "chunked"-Antwort -> Stream direkt parsbar
   if (!http.begin(client, url)) {
     dbgLast = "http.begin fehlgeschlagen";
@@ -389,19 +389,20 @@ bool apiGet(const String& path, const std::string& query, JsonDocument& doc, Jso
 
 std::string findStopId(const std::string& name) {
   JsonDocument filter, doc;
-  filter[0]["id"] = true;
-  std::string q = "query=" + bvg::url_encode(name) + "&results=3&poi=false&addresses=false";
+  filter[0]["globalId"] = true;
+  std::string q = "query=" + bvg::url_encode(name) + "&locationTypes=STATION";
   if (apiGet("/locations", q, doc, filter) && doc.is<JsonArray>() && doc.size() > 0)
-    return doc[0]["id"] | "";
+    return doc[0]["globalId"] | "";
   return "";
 }
 
+// duration wird von der MVG-API nicht unterstuetzt (sie liefert die naechsten "limit" Abfahrten)
 bool fetchDepartures(const std::string& sid, int results, int duration, std::vector<bvg::Dep>& out) {
+  (void)duration;
   JsonDocument filter, doc;
-  bvg::departures_filter(filter);
-  std::string q = "results=" + std::to_string(results) + "&duration=" + std::to_string(duration) +
-                  "&remarks=false&linesOfStops=false&stopovers=false";
-  if (!apiGet(String("/stops/") + sid.c_str() + "/departures", q, doc, filter)) return false;
+  bvg::mvg_departures_filter(filter);
+  std::string q = "globalId=" + bvg::url_encode(sid) + "&limit=" + std::to_string(results) + "&offsetInMinutes=0";
+  if (!apiGet("/departures", q, doc, filter)) return false;
   out.clear();
   bvg::parse_raw(doc.as<JsonVariantConst>(), out);
   return true;
@@ -587,20 +588,29 @@ void setupRoutes() {
     out.to<JsonArray>();
     if (q.length() < 2) return sendJson(out);
     JsonDocument filter, doc;
-    filter[0]["id"] = true;
+    filter[0]["globalId"] = true;
     filter[0]["name"] = true;
+    filter[0]["place"] = true;
     filter[0]["type"] = true;
-    std::string query = "query=" + bvg::url_encode(q.c_str()) + "&results=8&poi=false&addresses=false";
+    std::string query = "query=" + bvg::url_encode(q.c_str()) + "&locationTypes=STATION";
     if (!apiGet("/locations", query, doc, filter)) {
       JsonDocument e;
-      e["error"] = "BVG-API nicht erreichbar";
+      e["error"] = "MVG-API nicht erreichbar";
       return sendJson(e, 500);
     }
+    int n = 0;
     for (JsonVariant v : doc.as<JsonArray>()) {
-      if (strcmp(v["type"] | "", "stop") != 0 || !v["id"].is<const char*>()) continue;
+      if (strcmp(v["type"] | "", "STATION") != 0 || !v["globalId"].is<const char*>()) continue;
       JsonObject o = out.add<JsonObject>();
-      o["id"] = v["id"];
-      o["name"] = v["name"] | "";
+      o["id"] = v["globalId"];
+      String name = v["name"] | "";
+      String place = v["place"] | "";
+      if (place.length() && place != "München") {   // Umland kenntlich machen
+        name += ", ";
+        name += place;
+      }
+      o["name"] = name;
+      if (++n >= 8) break;
     }
     sendJson(out);
   });
@@ -613,7 +623,7 @@ void setupRoutes() {
     std::vector<bvg::Dep> raw;
     if (!fetchDepartures(id.c_str(), 50, 60, raw)) {
       JsonDocument e;
-      e["error"] = "BVG-API nicht erreichbar";
+      e["error"] = "MVG-API nicht erreichbar";
       return sendJson(e, 500);
     }
     std::map<std::string, std::set<std::string>> lines;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>BVG Matrix</title>
+<title>MVG Matrix</title>
 <style>
 @import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap');
 :root{
@@ -125,7 +125,7 @@ textarea#editor{width:100%;height:52vh;background:#000;color:#b0ffb0;font-family
 <header>
   <div class="logo">
     <div class="logo-grid"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-    <h1>BVG <em>Matrix</em></h1>
+    <h1>MVG <em>Matrix</em></h1>
   </div>
   <div class="badge" id="badge"><div class="dot"></div><span id="badge-txt">…</span></div>
 </header>
@@ -233,9 +233,9 @@ textarea#editor{width:100%;height:52vh;background:#000;color:#b0ffb0;font-family
     <div class="card-title">WLAN</div>
     <p id="wifi-info" style="font-size:13px;margin-bottom:12px;color:var(--muted)">–</p>
     <div class="btn-row">
-      <button class="btn b" onclick="confirm('Das Board öffnet das WLAN BVG-Matrix-Setup. Weiter?')&&apiPost('/api/wifi-setup','WLAN-Setup startet…')">WLAN neu einrichten</button>
+      <button class="btn b" onclick="confirm('Das Board öffnet das WLAN MVG-Matrix-Setup. Weiter?')&&apiPost('/api/wifi-setup','WLAN-Setup startet…')">WLAN neu einrichten</button>
     </div>
-    <p style="font-size:11px;color:var(--muted);margin-top:8px">Danach am Handy mit „BVG-Matrix-Setup“ verbinden. Alternativ beim Reset die Taste DOWN gedrückt halten.</p>
+    <p style="font-size:11px;color:var(--muted);margin-top:8px">Danach am Handy mit „MVG-Matrix-Setup“ verbinden. Alternativ beim Reset die Taste DOWN gedrückt halten.</p>
   </div>
   <div class="card">
     <div class="card-title">Matrix Portal S3</div>
@@ -264,9 +264,11 @@ textarea#editor{width:100%;height:52vh;background:#000;color:#b0ffb0;font-family
 
 <script>
 const COLORS = {
+  auto:'conic-gradient(#3c7233 0 25%,#c4022e 0 50%,#ed6720 0 75%,#0065ae 0)',
   blue:'#0a64ff',green:'#00c864',orange:'#ff5000',
   purple:'#c800c8',yellow:'#f0c000',red:'#e03c3c',
-  white:'#c8c8c8',cyan:'#00c8c8',pink:'#ff50b4'
+  white:'#c8c8c8',cyan:'#00c8c8',pink:'#ff50b4',
+  teal:'#00aa82',brown:'#be7800',navy:'#005a8c'
 };
 
 const DESIGNS = {
@@ -453,7 +455,7 @@ function toggleAltEnabled(idx, enabled) {
   const badge = document.getElementById(`alt-badge-${idx}`);
   if (enabled) {
     if (!stops[idx].alternativ) {
-      stops[idx].alternativ = {stop_id: stops[idx].stop_id, stop_name: '', line:'', direction:'', color:'blue'};
+      stops[idx].alternativ = {stop_id: stops[idx].stop_id, stop_name: '', line:'', direction:'', color:'auto'};
     }
     badge.style.display = 'inline';
     document.getElementById(`alt-body-${idx}`).classList.add('open');
@@ -483,7 +485,7 @@ function refreshCard(idx) {
 function deleteStop(idx) { stops.splice(idx,1); buildStopList(); }
 
 function addStop() {
-  stops.push({stop_id:null,stop_name:'',line:'',direction:'',label:'',color:'blue',alternativ:null});
+  stops.push({stop_id:null,stop_name:'',line:'',direction:'',label:'',color:'auto',alternativ:null});
   buildStopList();
   setTimeout(()=>toggleStop(stops.length-1),50);
 }

@@ -6,6 +6,23 @@
 #include "../bvg_matrix/logic.h"
 using namespace bvg;
 
+// Berliner Beispielkonfiguration (Original) fuer die Zeilen-Tests
+static const char* BERLIN_TEST_CONFIG =
+    "{\"brightness\":80,\"update_interval\":20,\"fetch_interval\":30,\"design\":\"modern\","
+    "\"font_size\":\"5x7\",\"font_bold\":false,\"hide_brackets\":false,\"hide_berlin\":false,\"offset_label_x\":0,\"offset_x\":-2,\"offset_time_x\":-1,\"offset_y\":1,"
+    "\"ziel_alias\":{},\"show_second_time\":true,\"auto_brightness\":false,"
+    "\"auto_brightness_day\":80,\"auto_brightness_night\":30,\"auto_brightness_day_start\":7,"
+    "\"auto_brightness_night_start\":22,\"stops\":["
+    "{\"stop_id\":null,\"stop_name\":\"U Yorckstraße\",\"line\":\"U7\",\"direction\":\"Spandau\","
+    "\"label\":\"U7\",\"color\":\"blue\",\"ziel_alias\":{\"Rathaus Spandau\":\"Spandau\"}},"
+    "{\"stop_id\":\"900057102\",\"stop_name\":\"S Yorckstr. (Großgörschenstr.)\",\"line\":\"S1\","
+    "\"direction\":\"\",\"label\":\"S1\",\"color\":\"green\","
+    "\"alternativ\":{\"stop_id\":\"900058103\",\"line\":\"S2,S25\",\"direction\":\"\",\"color\":\"blue\"}},"
+    "{\"stop_id\":null,\"stop_name\":\"Monumentenstraße\",\"line\":\"140\",\"direction\":\"\","
+    "\"label\":\"140\",\"color\":\"orange\"},"
+    "{\"stop_id\":null,\"stop_name\":\"Katzbachstraße\",\"line\":\"M19\",\"direction\":\"Grunewald\","
+    "\"label\":\"M19\",\"color\":\"purple\"}]}";
+
 static int fails = 0, checks = 0;
 #define CHECK_EQ(a, b) do { checks++; auto _a = (a); auto _b = (b); if (!(_a == _b)) { fails++; \
   std::cout << "FAIL " << __LINE__ << ": " #a " != " #b << "  [" << _a << " vs " << _b << "]\n"; } } while (0)
@@ -105,7 +122,7 @@ static void test_departures() {
 }
 
 static void test_cache_and_rows() {
-  JsonDocument cfg; deserializeJson(cfg, DEFAULT_CONFIG_JSON);
+  JsonDocument cfg; deserializeJson(cfg, BERLIN_TEST_CONFIG);
   JsonArray stops = cfg["stops"];
   stops[0]["stop_id"] = "100"; stops[2]["stop_id"] = "300"; stops[3]["stop_id"] = "400";
   auto q = wanted_queries(stops);
@@ -173,14 +190,54 @@ static void test_config_merge() {
   CHECK_EQ(std::string(c["design"] | ""), std::string("bvg"));
   CHECK_EQ((int)c["update_interval"], 20);
   CHECK_EQ(c["stops"].size(), (size_t)4);
-  CHECK_EQ(c["stops"][1]["alternativ"]["line"].as<std::string>(), std::string("S2,S25"));
+  CHECK_EQ(c["stops"][0]["stop_id"].as<std::string>(), std::string("de:09162:2"));   // Muenchner Standard
   JsonDocument e; merge_defaults(e);                         // leeres Dokument
   CHECK_EQ(e["stops"].size(), (size_t)4);
 }
 
+static void test_mvg() {
+  // Antwortformat der MVG-API (gekuerzt, echte Feldnamen)
+  const char* js = R"([
+    {"plannedDepartureTime":1796415000000,"realtime":true,"delayInMinutes":-1,"realtimeDepartureTime":1796414940000,"transportType":"TRAM","label":"16","destination":"Effnerplatz","cancelled":false,"messages":[]},
+    {"plannedDepartureTime":1796415000000,"realtime":false,"realtimeDepartureTime":1796415000000,"transportType":"UBAHN","label":"U6","destination":"Klinikum Großhadern","cancelled":false},
+    {"plannedDepartureTime":1796415000000,"realtime":true,"delayInMinutes":4,"realtimeDepartureTime":1796415240000,"transportType":"UBAHN","label":"U6","destination":"Fröttmaning","cancelled":false},
+    {"plannedDepartureTime":1796415060000,"realtimeDepartureTime":1796415060000,"label":"U3","destination":"Moosach","cancelled":true},
+    {"label":"U3","destination":"ohne Zeit"}])";
+  JsonDocument filter; mvg_departures_filter(filter);
+  JsonDocument doc; deserializeJson(doc, js, DeserializationOption::Filter(filter));
+  std::vector<Dep> raw; parse_raw(doc.as<JsonVariantConst>(), raw);
+  CHECK_EQ(raw.size(), (size_t)3);                                     // ausgefallen + ohne Zeit fehlen
+  CHECK_EQ(raw[0].line, std::string("16"));
+  CHECK_EQ(raw[0].direction, std::string("Effnerplatz"));
+  CHECK_EQ((long long)raw[0].when, 1796414940LL);
+  CHECK_EQ(raw[0].delay, -60);
+  CHECK_EQ(raw[2].delay, 240);
+  CHECK_EQ(raw[2].direction, std::string("Fröttmaning"));
+  CHECK_EQ(filter_departures(raw, "U6", "fröttmaning").size(), (size_t)1);
+  // Farben "auto"
+  CHECK_EQ(mvg_line_color("U3"), std::string("orange"));
+  CHECK_EQ(mvg_line_color("U4"), std::string("teal"));
+  CHECK_EQ(mvg_line_color("S8"), std::string("white"));
+  CHECK_EQ(mvg_line_color("17"), std::string("red"));       // Tram
+  CHECK_EQ(mvg_line_color("150"), std::string("navy"));     // Bus
+  CHECK_EQ(mvg_line_color("N40"), std::string("navy"));     // Nachtbus
+  // Zeile mit Farbe auto
+  JsonDocument cfg; deserializeJson(cfg, DEFAULT_CONFIG_JSON);
+  JsonArray stops = cfg["stops"];
+  Cache c; CacheEntry e; e.ok = 5000;
+  e.deps.push_back({"U3", "Fürstenried West", 1000000 + 120});
+  c.m[cache_key("de:09162:2", "U3", "")] = e;
+  auto rows = build_rows(c, 0, stops, "5x7", 1000000, 5000);
+  CHECK_EQ(rows[0].label, std::string("U3"));
+  CHECK_EQ(rows[0].zeit1, std::string("2'"));
+  CHECK_EQ((int)rows[0].r, 255); CHECK_EQ((int)rows[0].g, 80);         // orange
+  CHECK_EQ(strip_extras("München Hbf", false, true), std::string("Hbf"));
+  CHECK_EQ(strip_extras("Flughafen München", false, true), std::string("Flughafen"));
+}
+
 int main() {
   test_reference_cases(); test_parse_iso_invalid(); test_text(); test_departures();
-  test_cache_and_rows(); test_config_merge();
+  test_cache_and_rows(); test_config_merge(); test_mvg();
   std::cout << (fails ? "FEHLER: " : "OK: ") << checks << " Pruefungen, " << fails << " fehlgeschlagen\n";
   return fails ? 1 : 0;
 }
